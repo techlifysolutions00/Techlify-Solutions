@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Splash from './Splash.jsx'
 import { company, services, steps, stack, clients } from './content.js'
 
 const links = [
@@ -171,6 +172,7 @@ export default function App() {
   useReveal()
   return (
     <>
+      <Splash />
       <Header />
       <main id="top">
         <section className="hero">
