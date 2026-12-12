@@ -89,29 +89,73 @@ function CodeWindow() {
   )
 }
 
-// No backend yet: the form opens the visitor's email app with the message filled in.
+// Sends the enquiry to company.email through Web3Forms (https://web3forms.com).
 function ContactForm() {
-  const [sent, setSent] = useState(false)
+  const [status, setStatus] = useState('idle') // idle | sending | sent | error
+  const [error, setError] = useState('')
+  const sending = status === 'sending'
 
-  function submit(event) {
+  function fail(message) {
+    setError(message)
+    setStatus('error')
+  }
+
+  async function submit(event) {
     event.preventDefault()
-    const data = new FormData(event.target)
-    const subject = encodeURIComponent(`Enquiry from ${data.get('name')}`)
-    const body = encodeURIComponent(
-      `Service: ${data.get('service')}\nName: ${data.get('name')}\nEmail: ${data.get('email')}\nPhone: ${data.get('phone') || '-'}\n\n${data.get('message')}`,
-    )
-    window.location.href = `mailto:${company.email}?subject=${subject}&body=${body}`
-    setSent(true)
+    if (sending) return
+    const form = event.target
+    const data = Object.fromEntries(new FormData(form))
+
+    // Honeypot: people never see this box, so only a bot would tick it.
+    if (data.botcheck) {
+      form.reset()
+      setStatus('sent')
+      return
+    }
+
+    const name = data.name.trim()
+    const email = data.email.trim()
+    const message = data.message.trim()
+    // `required` lets spaces through, so check the trimmed values too.
+    if (!name || !email || !message) return fail('Please fill in your name, email and message.')
+
+    const unavailable = 'Sorry, your message could not be sent.'
+    if (isPlaceholder(company.web3formsKey)) return fail(unavailable)
+
+    setStatus('sending')
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: company.web3formsKey,
+          subject: `Website enquiry from ${name}`,
+          from_name: `${company.name} website`,
+          name,
+          email,
+          phone: data.phone.trim() || '-',
+          service: data.service,
+          message,
+        }),
+        signal: AbortSignal.timeout(15000),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.success) return fail(unavailable)
+      form.reset()
+      setStatus('sent')
+    } catch {
+      fail(unavailable)
+    }
   }
 
   return (
     <form className="form glass" onSubmit={submit}>
       <h3>Send us an enquiry</h3>
       <div className="row">
-        <label>Name<input name="name" required autoComplete="name" placeholder="Your name" /></label>
-        <label><span>Phone <small>(optional)</small></span><input name="phone" type="tel" autoComplete="tel" placeholder="+60 12-345 6789" /></label>
+        <label>Name<input name="name" required maxLength="100" autoComplete="name" placeholder="Your name" /></label>
+        <label><span>Phone <small>(optional)</small></span><input name="phone" type="tel" maxLength="30" autoComplete="tel" placeholder="+60 12-345 6789" /></label>
       </div>
-      <label>Email<input name="email" type="email" required autoComplete="email" placeholder="you@company.com" /></label>
+      <label>Email<input name="email" type="email" required maxLength="200" pattern=".+@.+\..+" title="Enter an email address like you@company.com" autoComplete="email" placeholder="you@company.com" /></label>
       <label>
         What do you need?
         <select name="service" defaultValue="Not sure yet">
@@ -119,11 +163,18 @@ function ContactForm() {
           {services.map((service) => <option key={service.title}>{service.title}</option>)}
         </select>
       </label>
-      <label>Tell us about your project<textarea name="message" rows="5" required placeholder="A few lines about what you want to build or fix" /></label>
-      <button className="button">Send enquiry</button>
-      {sent && (
-        <p className="sent" role="status">
-          Your email app should now open with your message ready to send. If it didn't, email us at {company.email} or message us on WhatsApp.
+      <label>Tell us about your project<textarea name="message" rows="5" required maxLength="5000" placeholder="A few lines about what you want to build or fix" /></label>
+      <input type="checkbox" name="botcheck" className="honeypot" tabIndex="-1" autoComplete="off" aria-hidden="true" />
+      <button type="submit" className="button" disabled={sending} aria-busy={sending}>
+        {sending && <span className="spinner" aria-hidden="true" />}
+        {sending ? 'Sending...' : 'Send'}
+      </button>
+      {status === 'sent' && (
+        <p className="sent" role="status">Thank you. Your message has been sent and we will get back to you.</p>
+      )}
+      {status === 'error' && (
+        <p className="sent failed" role="alert">
+          {error} You can also email us at <a href={`mailto:${company.email}`}>{company.email}</a> or <a href={company.whatsapp} target="_blank" rel="noopener noreferrer">message us on WhatsApp</a>.
         </p>
       )}
     </form>

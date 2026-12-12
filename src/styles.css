@@ -124,6 +124,10 @@ a.contact-card:hover { transform: translateX(4px); border-color: rgba(20, 216, 2
 .form input::placeholder, .form textarea::placeholder { color: #6b7899; }
 .form input:focus, .form textarea:focus, .form select:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(20, 216, 255, 0.2); }
 .sent { margin: 0; padding: 12px 14px; border-radius: 8px; background: rgba(20, 216, 255, 0.08); border: 1px solid rgba(20, 216, 255, 0.3); color: var(--text); font-size: .9rem; }
+.sent.failed { background: rgba(255, 99, 99, 0.1); border-color: rgba(255, 99, 99, 0.4); }
+.honeypot { display: none; }
+.button[aria-busy='true'] { cursor: progress; }
+.spinner { display: inline-block; width: 1em; height: 1em; margin-right: 8px; vertical-align: -0.15em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
 @media (max-width: 520px) { .form .row { grid-template-columns: 1fr; } }
 
 #clients { padding-block: 56px 40px; }

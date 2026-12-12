@@ -3,7 +3,10 @@ export const company = {
   name: 'Techlify Solutions',
   whatsapp: 'https://wa.me/60193636977',
   email: 'techlifysolutions@gmail.com',
-  phone: '+60193636977'
+  phone: '+60193636977',
+  // Web3Forms access key: sends the contact form to your inbox. Get it at https://web3forms.com
+  // It is meant to be public, so it is safe to keep here.
+  web3formsKey: '2f8aef41-9ed6-4c62-8562-a8c3b27aca80'
 }
 
 export const services = [
